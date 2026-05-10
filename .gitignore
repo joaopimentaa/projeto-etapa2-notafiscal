@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Ambiente virtual
+.venv/
+venv/
+env/
+
+# Banco local
+db.sqlite3
+
+# PyCharm / IDE
+.idea/
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# Variáveis de ambiente
+.env
+
+# Uploads locais, se existirem
+media/
+
+# Arquivos sensíveis
+CHAVE API GEMINI - PROGRAMAÇÃO.txt
+
+# Arquivos compactados
+*.zip
+*.rar
+
+# Materiais e exemplos locais
+EXEMPLOS DE NOTAS/
+MATERIAL/

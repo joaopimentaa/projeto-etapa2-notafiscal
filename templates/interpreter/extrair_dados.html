@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Extração de Dados</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f7f8fa;
+            margin: 0;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: 80px auto;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 26px;
+            color: #2d3436;
+            margin-bottom: 40px;
+        }
+
+        h2 {
+            font-size: 20px;
+            color: #2d3436;
+            margin-top: 30px;
+            margin-bottom: 15px;
+        }
+
+        h3 {
+            font-size: 17px;
+            color: #2d3436;
+            margin-bottom: 10px;
+        }
+
+        /* ÁREA DE UPLOAD */
+        .upload-area {
+            border: 2px dashed #dcdde1;
+            padding: 30px 20px;
+            border-radius: 10px;
+            background: #ffffff;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .upload-area:hover {
+            border-color: #0984e3;
+            background: #f1f7ff;
+        }
+
+        .upload-text {
+            font-size: 15px;
+            color: #636e72;
+            white-space: nowrap;
+        }
+
+        .file-name {
+            margin-top: 10px;
+            font-size: 13px;
+            color: #2d3436;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        /* BOTÃO */
+        .btn {
+            margin-top: 25px;
+            background: #0984e3;
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 8px;
+            font-size: 15px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn:hover {
+            background: #0873c4;
+        }
+
+        .btn:disabled {
+            background: #b2bec3;
+            cursor: not-allowed;
+        }
+
+        .result {
+            margin-top: 40px;
+            text-align: left;
+        }
+
+        pre {
+            background: #f1f2f6;
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+            overflow-x: auto;
+        }
+
+        .error {
+            color: #d63031;
+            font-weight: bold;
+        }
+
+        .success {
+            color: #00b894;
+            font-weight: bold;
+        }
+
+        /* CARDS DA ETAPA 2 */
+        .card {
+            background: #ffffff;
+            border: 1px solid #dcdde1;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .card p {
+            margin: 6px 0;
+        }
+
+        .status-existe {
+            color: #00b894;
+            font-weight: bold;
+        }
+
+        .status-nao-existe {
+            color: #d63031;
+            font-weight: bold;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #ffffff;
+            margin-top: 10px;
+        }
+
+        table th,
+        table td {
+            border: 1px solid #dcdde1;
+            padding: 8px;
+            font-size: 14px;
+        }
+
+        table th {
+            background: #f1f2f6;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>Extração de Dados Nota Fiscal</h1>
+
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <label class="upload-area" for="pdf_file">
+                <div class="upload-text">Clique para selecionar o PDF</div>
+                <div id="file-name" class="file-name"></div>
+            </label>
+
+            <!-- IMPORTANTE:
+                 O name precisa ser "pdf_file", pois a views.py busca request.FILES.get("pdf_file") -->
+            <input type="file" id="pdf_file" name="pdf_file" accept="application/pdf" required>
+
+            <button type="submit" class="btn">Extrair, analisar e lançar</button>
+        </form>
+
+        {% if dados_extraidos or resultado_etapa_2 or erro %}
+        <div class="result">
+
+            {% if erro %}
+                <p class="error">Erro: {{ erro }}</p>
+            {% else %}
+
+                {% if dados_extraidos %}
+                    <p class="success">✔ Extração concluída</p>
+                {% endif %}
+
+                {% if resultado_etapa_2 %}
+                    <p class="success">✔ {{ resultado_etapa_2.mensagem }}</p>
+
+                    <h2>Resultado da consulta no banco</h2>
+
+                    <!-- FORNECEDOR -->
+                    <div class="card">
+                        <h3>Fornecedor</h3>
+
+                        <p><strong>Nome:</strong> {{ resultado_etapa_2.fornecedor.nome }}</p>
+                        <p><strong>CNPJ:</strong> {{ resultado_etapa_2.fornecedor.documento|default:"Não informado" }}</p>
+
+                        <p>
+                            <strong>Situação:</strong>
+
+                            {% if resultado_etapa_2.fornecedor.existe %}
+                                <span class="status-existe">
+                                    EXISTE — ID: {{ resultado_etapa_2.fornecedor.id }}
+                                </span>
+                            {% else %}
+                                <span class="status-nao-existe">
+                                    NÃO EXISTE — CRIADO COM ID: 1 {{ resultado_etapa_2.fornecedor.id }}
+                                </span>
+                            {% endif %}
+                        </p>
+                    </div>
+
+                    <!-- FATURADO -->
+                    <div class="card">
+                        <h3>Faturado</h3>
+
+                        <p><strong>Nome:</strong> {{ resultado_etapa_2.faturado.nome }}</p>
+                        <p><strong>CPF/CNPJ:</strong> {{ resultado_etapa_2.faturado.documento|default:"Não informado" }}</p>
+
+                        <p>
+                            <strong>Situação:</strong>
+
+                            {% if resultado_etapa_2.faturado.existe %}
+                                <span class="status-existe">
+                                    EXISTE — ID: {{ resultado_etapa_2.faturado.id }}
+                                </span>
+                            {% else %}
+                                <span class="status-nao-existe">
+                                    NÃO EXISTIA — CRIADO COM ID: {{ resultado_etapa_2.faturado.id }}
+                                </span>
+                            {% endif %}
+                        </p>
+                    </div>
+
+                    <!-- DESPESA -->
+                    <div class="card">
+                        <h3>Despesa</h3>
+
+                        <p><strong>Descrição:</strong> {{ resultado_etapa_2.despesa.descricao }}</p>
+
+                        <p>
+                            <strong>Situação:</strong>
+
+                            {% if resultado_etapa_2.despesa.existe %}
+                                <span class="status-existe">
+                                    EXISTE — ID: {{ resultado_etapa_2.despesa.id }}
+                                </span>
+                            {% else %}
+                                <span class="status-nao-existe">
+                                    NÃO EXISTIA — CRIADA COM ID: {{ resultado_etapa_2.despesa.id }}
+                                </span>
+                            {% endif %}
+                        </p>
+                    </div>
+
+                    <!-- MOVIMENTO -->
+                    <div class="card">
+                        <h3>Movimento de Contas</h3>
+
+                        <p><strong>ID:</strong> {{ resultado_etapa_2.movimento.id }}</p>
+                        <p><strong>Tipo:</strong> {{ resultado_etapa_2.movimento.tipo }}</p>
+                        <p><strong>Nota Fiscal:</strong> {{ resultado_etapa_2.movimento.numero_nota_fiscal|default:"Não informado" }}</p>
+                        <p><strong>Valor Total:</strong> R$ {{ resultado_etapa_2.movimento.valor_total }}</p>
+                    </div>
+
+                    <!-- PARCELAS -->
+                    <h2>Parcelas criadas</h2>
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Identificação</th>
+                                <th>Número</th>
+                                <th>Vencimento</th>
+                                <th>Valor</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for parcela in resultado_etapa_2.parcelas %}
+                            <tr>
+                                <td>{{ parcela.identificacao }}</td>
+                                <td>{{ parcela.numero }}</td>
+                                <td>{{ parcela.data_vencimento }}</td>
+                                <td>R$ {{ parcela.valor }}</td>
+                                <td>{{ parcela.status }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% endif %}
+
+                {% if dados_extraidos %}
+                    <h2>Dados extraídos do PDF</h2>
+                    <pre>{{ dados_extraidos }}</pre>
+                {% endif %}
+
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        const input = document.getElementById('pdf_file');
+        const fileName = document.getElementById('file-name');
+
+        input.addEventListener('change', function () {
+            fileName.textContent = this.files[0] ? this.files[0].name : '';
+        });
+
+        document.querySelector('form').addEventListener('submit', function () {
+            let btn = this.querySelector('.btn');
+            btn.innerText = 'Extraindo, analisando e lançando...';
+            btn.disabled = true;
+        });
+    </script>
+
+</body>
+
+</html>
